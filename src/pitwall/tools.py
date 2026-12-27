@@ -10,7 +10,7 @@ import sqlite3
 from pathlib import Path
 
 MAX_ROWS = 200          # cap on rows returned to the model
-TIMEOUT_SECONDS = 5     # stop runaway queries
+TIMEOUT_SECONDS = 5     # how long to wait if the database is locked
 
 # Statements we never allow, even inside a SELECT (e.g. "SELECT 1; DROP TABLE x").
 _FORBIDDEN = re.compile(
@@ -47,7 +47,8 @@ def list_tables(conn: sqlite3.Connection) -> str:
 
 
 def describe_table(conn: sqlite3.Connection, name: str) -> str:
-    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    tables = {r[0] for r in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table'")}
     if name not in tables:  # also blocks SQL injection through the table name
         return f"Error: unknown table '{name}'. Call list_tables first."
     cols = conn.execute(f'PRAGMA table_info("{name}")').fetchall()
@@ -69,9 +70,11 @@ def run_sql(conn: sqlite3.Connection, query: str) -> str:
         return f"SQL error: {e}"
     truncated = len(rows) > MAX_ROWS
     rows = rows[:MAX_ROWS]
-    lines = [" | ".join(headers)] + [" | ".join(str(v) for v in r) for r in rows]
+    lines = [" | ".join(headers)] + [" | ".join(str(v)
+                                                for v in r) for r in rows]
     if truncated:
-        lines.append(f"(truncated to {MAX_ROWS} rows; add a LIMIT or aggregate)")
+        lines.append(
+            f"(truncated to {MAX_ROWS} rows; add a LIMIT or aggregate)")
     return "\n".join(lines)
 
 

@@ -18,7 +18,7 @@ from pitwall.agent import DEFAULT_MODEL, ask  # noqa: E402
 
 load_dotenv()
 
-# TODO: set these from the current pricing page for the model you use (USD per million tokens).
+# Claude Sonnet 5.5 prices in USD per million tokens (checked Dec 2026).
 PRICE_IN_PER_M = 2.0
 PRICE_OUT_PER_M = 10.0
 
