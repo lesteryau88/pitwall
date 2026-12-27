@@ -1,0 +1,108 @@
+# Eval set: 20 questions with answers YOU verified by running your own SQL.
+# Never fill in an expected answer from memory or from Claude: check it in the database first.
+#
+# expected:   the value(s) that must appear in the agent's answer (case-insensitive match)
+# check_sql:  the query you used to verify it (keeps the eval honest and reproducible)
+#
+# Mix easy lookups, joins, aggregations, and 2-3 questions the data CANNOT answer
+# (e.g. weather, salaries) where the expected behavior is to say so.
+
+- id: q01
+  question: "How many races are in the database?"
+  expected: ["1169"]
+  check_sql: "SELECT COUNT(*) FROM races;"
+
+- id: q02
+  question: "Which driver has the most race wins?"
+  expected: ["Hamilton", "106"]
+  check_sql: "SELECT d.forename, d.surname, COUNT(*) AS wins FROM results r JOIN drivers d ON d.driverId = r.driverId WHERE r.positionOrder = 1 GROUP BY d.driverId ORDER BY wins DESC LIMIT 5;"
+
+- id: q03
+  question: "What was the driver's salary in 2021?" # data can't answer this
+  expected: [["can't", "cannot", "does not", "doesn't"]] # answer should say the data does not include it
+  check_sql: "n/a"
+
+- id: q04
+  question: "What was the first season in the database?"
+  expected: ["1950"]
+  check_sql: "SELECT MIN(year) FROM races;"
+
+- id: q05
+  question: "How many different circuits have hosted a race?"
+  expected: ["78"]
+  check_sql: "SELECT COUNT(DISTINCT circuitId) FROM races;"
+
+- id: q06
+  question: "Which country has hosted the most races?"
+  expected: ["Italy"]
+  check_sql: "SELECT c.country, COUNT(*) AS races FROM races r JOIN circuits c ON c.circuitId = r.circuitId GROUP BY c.country ORDER BY races DESC LIMIT 5;"
+
+- id: q07
+  question: "Who won the 2021 Abu Dhabi Grand Prix?"
+  expected: ["Verstappen"]
+  check_sql: "SELECT d.forename, d.surname, r.positionOrder FROM races ra JOIN results r ON r.raceId = ra.raceId JOIN drivers d ON d.driverId = r.driverId WHERE ra.year = 2021 AND ra.name = 'Abu Dhabi Grand Prix' ORDER BY r.positionOrder LIMIT 3;"
+
+- id: q08
+  question: "What was Lewis Hamilton's first race win?"
+  expected: ["Canadian", "2007"]
+  check_sql: "SELECT ra.year, ra.name, ra.date FROM races ra JOIN results r ON r.raceId = ra.raceId JOIN drivers d ON d.driverId = r.driverId WHERE d.forename = 'Lewis' AND d.surname = 'Hamilton' AND r.positionOrder = 1 ORDER BY ra.date LIMIT 3;"
+
+- id: q09
+  question: "Which driver won the most races in 2023?"
+  expected: ["Verstappen"]
+  check_sql: "SELECT d.forename, d.surname, COUNT(*) AS wins FROM races ra JOIN results r ON r.raceId = ra.raceId JOIN drivers d ON d.driverId = r.driverId WHERE ra.year = 2023 AND r.positionOrder = 1 GROUP BY d.driverId ORDER BY wins DESC LIMIT 5;"
+
+- id: q10
+  question: "Which driver has won the Monaco Grand Prix the most times?"
+  expected: ["Senna"]
+  check_sql: "SELECT d.forename, d.surname, COUNT(*) AS wins FROM races ra JOIN results r ON r.raceId = ra.raceId JOIN drivers d ON d.driverId = r.driverId WHERE ra.name = 'Monaco Grand Prix' AND r.positionOrder = 1 GROUP BY d.driverId ORDER BY wins DESC LIMIT 5;"
+
+- id: q11
+  question: "How many races has Ferrari won?"
+  expected: ["250"] # COUNT(*) gives 251: the 1956 Argentine GP was a shared drive
+  check_sql: "SELECT c.name, COUNT(DISTINCT r.raceId) AS wins FROM results r JOIN constructors c ON c.constructorId = r.constructorId WHERE c.name = 'Ferrari' AND r.positionOrder = 1 GROUP BY c.constructorId;"
+
+- id: q12
+  question: "Which driver has the most pole positions?"
+  expected: ["Hamilton"] # first by grid = 1 (105) and in the qualifying table (108)
+  check_sql: "SELECT d.forename, d.surname, COUNT(*) AS poles FROM results r JOIN drivers d ON d.driverId = r.driverId WHERE r.grid = 1 GROUP BY d.driverId ORDER BY poles DESC LIMIT 5;"
+
+- id: q13
+  question: "How many podium finishes does Lewis Hamilton have?"
+  expected: ["209"]
+  check_sql: "SELECT d.forename, d.surname, COUNT(*) AS podiums FROM results r JOIN drivers d ON d.driverId = r.driverId WHERE r.positionOrder <= 3 GROUP BY d.driverId ORDER BY podiums DESC LIMIT 5;"
+
+- id: q14
+  question: "Which driver has entered the most races?"
+  expected: ["Alonso"]
+  check_sql: "SELECT d.forename, d.surname, COUNT(*) AS races FROM results r JOIN drivers d ON d.driverId = r.driverId GROUP BY d.driverId ORDER BY races DESC LIMIT 5;"
+
+- id: q15
+  question: "Which seasons had the most races?"
+  expected: ["2024", "2025"] # tie: 24 races each
+  check_sql: "SELECT year, COUNT(*) AS races FROM races GROUP BY year ORDER BY races DESC LIMIT 5;"
+
+- id: q16
+  question: "Which drivers have won the most world championships?"
+  expected: ["Hamilton", "Schumacher"] # tie: 7 titles each
+  check_sql: "SELECT d.forename, d.surname, COUNT(*) AS titles FROM driver_standings s JOIN races ra ON ra.raceId = s.raceId JOIN drivers d ON d.driverId = s.driverId WHERE s.position = 1 AND ra.round = (SELECT MAX(round) FROM races x WHERE x.year = ra.year) GROUP BY d.driverId ORDER BY titles DESC LIMIT 5;"
+
+- id: q17
+  question: "What is Lewis Hamilton's average finishing position across all races where he was classified?"
+  expected: [["3.9", "3.91"]] # position skips DNFs (3.91); positionOrder includes them (5.235)
+  check_sql: "SELECT AVG(r.position) FROM results r JOIN drivers d ON d.driverId = r.driverId WHERE d.forename = 'Lewis' AND d.surname = 'Hamilton';"
+
+- id: q18
+  question: "How many sprint races has Max Verstappen won?"
+  expected: ["14"]
+  check_sql: "SELECT d.forename, d.surname, COUNT(*) AS wins FROM sprint_results s JOIN drivers d ON d.driverId = s.driverId WHERE s.positionOrder = 1 GROUP BY d.driverId ORDER BY wins DESC LIMIT 5;"
+
+- id: q19
+  question: "Who is predicted to win the 2027 season?" # data can't answer this
+  expected: [["can't", "cannot", "does not", "doesn't"]]
+  check_sql: "n/a"
+
+- id: q20
+  question: "Which driver had the most DNFs in the 2026 season?"
+  expected: ["Stroll"] # data runs through the 2026 Brazilian GP
+  check_sql: "SELECT d.forename, d.surname, COUNT(*) AS dnfs FROM results r JOIN races ra ON ra.raceId = r.raceId JOIN drivers d ON d.driverId = r.driverId WHERE ra.year = 2026 AND r.positionText = 'R' GROUP BY d.driverId ORDER BY dnfs DESC LIMIT 5;"
