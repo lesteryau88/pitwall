@@ -24,7 +24,7 @@ question -> Claude (tools: list_tables, describe_table, run_sql)
 
 ## Evaluation
 
-20 questions, each with an answer I checked with my own SQL. Two of them can't be answered from the data, to test whether the agent admits it.
+20 questions. I checked the answers to 18 of them by running SQL against the database. The other two can't be answered from the data, to test whether the agent admits it.
 
 | Run | What changed before it                                         | Passed | Cost  |
 | --- | -------------------------------------------------------------- | ------ | ----- |
@@ -44,6 +44,10 @@ My first fix was to give it one last turn to answer with what it had already fou
 The real problem was that it didn't know it had a limit. So for my second fix, I told it the limit and to run the main query early.
 
 To check it, I ran the question 5 times and it passed all 5. Then the full evaluation passed 20 out of 20.
+
+## How I used Claude
+
+I built this with Claude as my coding tutor. Claude wrote most of the code and many of the SQL queries. I added the changes step by step, ran the queries, tests and evals myself, and worked through each failure with Claude until I understood it.
 
 ## What I'd improve next
 
